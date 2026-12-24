@@ -1,0 +1,10 @@
+{
+  "id": "jhola",
+  "name": "JHOLA",
+  "version": "1.2.0",
+  "minAppVersion": "1.4.0",
+  "description": "Instant QR-code millisecond LAN sync and AES-256-GCM encrypted vault transfer between Desktop and Mobile.",
+  "author": "Abu Huraira",
+  "authorUrl": "https://github.com/abhme9-cmyii44",
+  "isDesktopOnly": false
+}

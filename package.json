@@ -1,0 +1,21 @@
+{
+  "name": "jhola-obsidian-plugin",
+  "version": "1.0.0",
+  "description": "JHOLA — Instant QR-code LAN & E2EE vault sync between Desktop and Mobile Obsidian in milliseconds.",
+  "main": "main.js",
+  "scripts": {
+    "build": "node esbuild.config.mjs production",
+    "dev": "node esbuild.config.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "esbuild": "^0.24.2",
+    "obsidian": "latest",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  }
+}
