@@ -1,12 +1,32 @@
 import { App, Platform, normalizePath } from "obsidian";
-import type { IncomingMessage, Server, ServerResponse } from "http";
 import { DEFAULT_SETTINGS, JholaSettings, PairingPayload, SyncManifest } from "./types";
 import { VaultScanner } from "./scanner";
 import { decryptBytes, decryptJson, encryptBytes, encryptJson, generateDeviceId, toBase64Url } from "./crypto";
 import { buildZip, ZipInputFile } from "./zip";
 
+interface HttpRequest {
+  method?: string;
+  url?: string;
+  headers: Record<string, string | string[] | undefined>;
+  on(event: "data", listener: (chunk: Buffer) => void): void;
+  on(event: "end", listener: () => void): void;
+  on(event: "error", listener: (err: Error) => void): void;
+}
+
+interface HttpResponse {
+  setHeader(name: string, value: string): void;
+  writeHead(statusCode: number, headers?: Record<string, string>): void;
+  end(data?: string | Buffer): void;
+}
+
+interface HttpServer {
+  once(event: "error", listener: (err: Error) => void): void;
+  listen(port: number, hostname: string, callback: () => void): void;
+  close(callback: () => void): void;
+}
+
 export class JholaLanServer {
-  private server: Server | null = null;
+  private server: HttpServer | null = null;
   private runningPort = 0;
 
   constructor(
@@ -25,9 +45,9 @@ export class JholaLanServer {
     return this.runningPort;
   }
 
-  public getLanUrls(): string[] {
+  public async getLanUrls(): Promise<string[]> {
     if (!Platform.isDesktopApp) return [];
-    const os = require("os") as typeof import("os");
+    const os = await import("os");
     const interfaces = os.networkInterfaces();
     const candidates: { ip: string; priority: number }[] = [];
 
@@ -62,7 +82,7 @@ export class JholaLanServer {
     if (!Platform.isDesktopApp) return;
     if (this.server) return;
 
-    const http = require("http") as typeof import("http");
+    const http = await import("http");
     const port = this.getSettings().port;
 
     this.server = http.createServer((req, res) => {
@@ -86,19 +106,19 @@ export class JholaLanServer {
     await new Promise<void>((resolve) => srv.close(() => resolve()));
   }
 
-  private setCors(res: ServerResponse): void {
+  private setCors(res: HttpResponse): void {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   }
 
-  private sendJson(res: ServerResponse, status: number, body: unknown): void {
+  private sendJson(res: HttpResponse, status: number, body: unknown): void {
     this.setCors(res);
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify(body));
   }
 
-  private readBody(req: IncomingMessage): Promise<Uint8Array> {
+  private readBody(req: HttpRequest): Promise<Uint8Array> {
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
       req.on("data", (c: Buffer) => chunks.push(c));
@@ -127,7 +147,7 @@ export class JholaLanServer {
     }
   }
 
-  private async handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  private async handleRequest(req: HttpRequest, res: HttpResponse): Promise<void> {
     try {
       this.setCors(res);
       if (req.method === "OPTIONS") {
@@ -147,7 +167,7 @@ export class JholaLanServer {
           this.sendJson(res, 401, { error: "Unauthorized — scan a fresh QR code from Laptop JHOLA." });
           return;
         }
-        const urls = this.getLanUrls();
+        const urls = await this.getLanUrls();
         const payload: PairingPayload = {
           v: 1,
           urls,
@@ -174,7 +194,7 @@ export class JholaLanServer {
           this.sendJson(res, 404, { error: "Not found" });
           return;
         }
-        const pluginRelPath = normalizePath(`.obsidian/plugins/jhola/${fileName}`);
+        const pluginRelPath = normalizePath(`${this.app.vault.configDir}/plugins/jhola/${fileName}`);
         const bin = await this.app.vault.adapter.readBinary(pluginRelPath);
         this.setCors(res);
         res.writeHead(200, {
@@ -205,7 +225,7 @@ export class JholaLanServer {
         }
 
         // Inject pre-paired mobile JHOLA data.json so Mobile Obsidian is ALREADY paired on first open!
-        const urls = this.getLanUrls();
+        const urls = await this.getLanUrls();
         const mobileSettings: JholaSettings = {
           ...DEFAULT_SETTINGS,
           deviceId: generateDeviceId(),
@@ -227,7 +247,7 @@ export class JholaLanServer {
           syncState: allFiles,
         };
         zipItems.push({
-          name: `${vaultRoot}/.obsidian/plugins/jhola/data.json`,
+          name: `${vaultRoot}/${this.app.vault.configDir}/plugins/jhola/data.json`,
           data: new TextEncoder().encode(JSON.stringify(mobileSettings, null, 2)),
           mtime: Date.now(),
         });
@@ -306,7 +326,7 @@ export class JholaLanServer {
         this.sendJson(res, 200, {
           ok: true,
           app: "JHOLA",
-          version: "1.2.0",
+          version: "1.2.1",
           vaultName: this.app.vault.getName(),
           deviceId: settings.deviceId,
           ts: Date.now(),
@@ -315,7 +335,7 @@ export class JholaLanServer {
       }
 
       if (req.method === "GET" && url === "/jhola/pair") {
-        const urls = this.getLanUrls();
+        const urls = await this.getLanUrls();
         const payload: PairingPayload = {
           v: 1,
           urls,

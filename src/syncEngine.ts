@@ -1,5 +1,5 @@
 import { App, normalizePath, requestUrl } from "obsidian";
-import { FileEntry, JholaSettings, PairedHostConfig, PairingPayload, SyncManifest, SyncProgress } from "./types";
+import { JholaSettings, PairedHostConfig, PairingPayload, SyncManifest, SyncProgress } from "./types";
 import { VaultScanner } from "./scanner";
 import { decryptBytes, decryptJson, encryptBytes, encryptJson, fromBase64Url } from "./crypto";
 
@@ -84,13 +84,14 @@ export class JholaSyncEngine {
         headers: { Authorization: `Bearer ${token}` },
         throw: false,
       });
-      if (resp.status !== 200 || !resp.json?.ok) {
+      const pingData = resp.json as { ok?: boolean; vaultName?: string } | null;
+      if (resp.status !== 200 || !pingData?.ok) {
         throw new Error(`Host ${url} returned status ${resp.status}`);
       }
       return {
         url: url.replace(/\/+$/, ""),
         latencyMs: Math.max(1, Math.round(performance.now() - start)),
-        vaultName: String(resp.json.vaultName || "Desktop Vault"),
+        vaultName: String(pingData.vaultName || "Desktop Vault"),
       };
     });
 
@@ -259,7 +260,8 @@ export class JholaSyncEngine {
         this.scanner.scanAllFiles(settings),
       ]);
 
-      const remoteManifest = await decryptJson<SyncManifest>(manifestResp.json.payload, host.key);
+      const manifestJson = manifestResp.json as { payload: string };
+      const remoteManifest = await decryptJson<SyncManifest>(manifestJson.payload, host.key);
       const remoteFiles = remoteManifest.files;
       const baseState = settings.syncState || {};
       const isFirstSync = Object.keys(baseState).length === 0;

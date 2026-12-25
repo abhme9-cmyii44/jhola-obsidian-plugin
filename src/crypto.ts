@@ -1,15 +1,15 @@
 // Pure Web Crypto API (AES-256-GCM + SHA-256) — works identically on Desktop Electron & Mobile Capacitor WebView.
 
 function getSubtle(): SubtleCrypto {
-  if (typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.subtle) {
-    return globalThis.crypto.subtle;
+  if (typeof window !== "undefined" && window.crypto && window.crypto.subtle) {
+    return window.crypto.subtle;
   }
   throw new Error("Web Crypto API is unavailable in this environment.");
 }
 
-export function randomBytes(length: number): Uint8Array {
+export function randomBytes(length: number): Uint8Array<ArrayBuffer> {
   const arr = new Uint8Array(length);
-  globalThis.crypto.getRandomValues(arr);
+  window.crypto.getRandomValues(arr);
   return arr;
 }
 
@@ -84,7 +84,7 @@ export async function encryptBytes(plain: Uint8Array, keyB64: string): Promise<U
   const iv = randomBytes(12);
   const plainCopy = new Uint8Array(plain.byteLength);
   plainCopy.set(plain);
-  const cipherBuf = await getSubtle().encrypt({ name: "AES-GCM", iv: iv.buffer as ArrayBuffer }, key, plainCopy.buffer);
+  const cipherBuf = await getSubtle().encrypt({ name: "AES-GCM", iv: iv.buffer }, key, plainCopy.buffer);
   const cipherBytes = new Uint8Array(cipherBuf);
   const out = new Uint8Array(iv.length + cipherBytes.length);
   out.set(iv, 0);
@@ -101,7 +101,7 @@ export async function decryptBytes(blob: Uint8Array, keyB64: string): Promise<Ui
   iv.set(blob.subarray(0, 12));
   const cipher = new Uint8Array(blob.length - 12);
   cipher.set(blob.subarray(12));
-  const plainBuf = await getSubtle().decrypt({ name: "AES-GCM", iv: iv.buffer as ArrayBuffer }, key, cipher.buffer);
+  const plainBuf = await getSubtle().decrypt({ name: "AES-GCM", iv: iv.buffer }, key, cipher.buffer);
   return new Uint8Array(plainBuf);
 }
 

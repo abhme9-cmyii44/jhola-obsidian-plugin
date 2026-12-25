@@ -56,11 +56,14 @@ export interface SyncProgress {
   latencyMs?: number;
 }
 
+export const CONFIG_DIR_EXCLUDED_SUBPATHS: string[] = [
+  "workspace.json",
+  "workspace-mobile.json",
+  "plugins/jhola/data.json",
+  "cache",
+];
+
 export const ALWAYS_EXCLUDED_PATTERNS: string[] = [
-  ".obsidian/workspace.json",
-  ".obsidian/workspace-mobile.json",
-  ".obsidian/plugins/jhola/data.json",
-  ".obsidian/cache",
   ".trash",
   ".git",
   ".DS_Store",

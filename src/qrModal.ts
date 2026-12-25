@@ -94,7 +94,7 @@ export class JholaQrModal extends Modal {
       }
     }
 
-    const urls = this.plugin.server.getLanUrls();
+    const urls = await this.plugin.server.getLanUrls();
     if (urls.length === 0) {
       container.createEl("p", {
         cls: "jhola-error",
@@ -242,7 +242,7 @@ export class JholaQrModal extends Modal {
         await video.play();
         camStatus.setText("Point camera at Laptop JHOLA QR code...");
 
-        const canvas = document.createElement("canvas");
+        const canvas = createEl("canvas");
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
         const tick = () => {

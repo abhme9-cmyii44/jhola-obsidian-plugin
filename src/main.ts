@@ -78,19 +78,19 @@ export default class JholaPlugin extends Plugin {
 
     // Commands
     this.addCommand({
-      id: "jhola-open-qr",
+      id: "open-qr",
       name: "Show QR Code / Pair Mobile Device",
       callback: () => new JholaQrModal(this.app, this).open(),
     });
 
     this.addCommand({
-      id: "jhola-sync-now",
+      id: "sync-now",
       name: "Sync Vault Now",
       callback: () => void this.triggerManualSync(),
     });
 
     this.addCommand({
-      id: "jhola-toggle-server",
+      id: "toggle-server",
       name: "Toggle Desktop LAN Server",
       callback: async () => {
         if (!Platform.isDesktopApp) {
@@ -144,10 +144,10 @@ export default class JholaPlugin extends Plugin {
     this.restartAutoSyncTimer();
   }
 
-  public async onunload(): Promise<void> {
+  public onunload(): void {
     if (this.autoSyncTimer !== null) window.clearInterval(this.autoSyncTimer);
     if (this.debounceSyncTimer !== null) window.clearTimeout(this.debounceSyncTimer);
-    if (this.server) await this.server.stop();
+    if (this.server) void this.server.stop();
   }
 
   public async loadSettings(): Promise<void> {
@@ -236,7 +236,7 @@ class JholaSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
-    containerEl.createEl("h2", { text: "JHOLA — Instant QR Mobile Vault Sync" });
+    new Setting(containerEl).setName("Jhola — Instant QR Mobile Vault Sync").setHeading();
 
     new Setting(containerEl)
       .setName("Open QR Pairing & Sync Center")
@@ -274,7 +274,7 @@ class JholaSettingTab extends PluginSettingTab {
     }
 
     new Setting(containerEl)
-      .setName("Sync .obsidian Settings & Plugins")
+      .setName("Sync configuration folder & plugins")
       .setDesc("Sync themes, snippets, and community plugins (always excludes workspace.json & device-local state).")
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.syncDotObsidian).onChange(async (v) => {

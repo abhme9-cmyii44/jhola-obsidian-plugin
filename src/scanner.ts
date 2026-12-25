@@ -1,5 +1,5 @@
 import { App, normalizePath } from "obsidian";
-import { ALWAYS_EXCLUDED_PATTERNS, FileEntry, JholaSettings } from "./types";
+import { ALWAYS_EXCLUDED_PATTERNS, CONFIG_DIR_EXCLUDED_SUBPATHS, FileEntry, JholaSettings } from "./types";
 import { sha256Hex } from "./crypto";
 
 interface HashCacheItem {
@@ -15,8 +15,15 @@ export class VaultScanner {
 
   public isExcluded(rawPath: string, settings: JholaSettings): boolean {
     const p = normalizePath(rawPath);
-    if (!settings.syncDotObsidian && (p === ".obsidian" || p.startsWith(".obsidian/"))) {
+    const configDir = normalizePath(this.app.vault.configDir);
+    if (!settings.syncDotObsidian && (p === configDir || p.startsWith(configDir + "/"))) {
       return true;
+    }
+    for (const sub of CONFIG_DIR_EXCLUDED_SUBPATHS) {
+      const pat = normalizePath(`${configDir}/${sub}`);
+      if (p === pat || p.startsWith(pat + "/")) {
+        return true;
+      }
     }
     for (const pat of ALWAYS_EXCLUDED_PATTERNS) {
       if (p === pat || p.startsWith(pat + "/") || p.endsWith("/" + pat)) {
