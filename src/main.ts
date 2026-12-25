@@ -236,7 +236,7 @@ class JholaSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
-    new Setting(containerEl).setName("Jhola — Instant QR Mobile Vault Sync").setHeading();
+    new Setting(containerEl).setName("Instant QR mobile vault sync").setHeading();
 
     new Setting(containerEl)
       .setName("Open QR Pairing & Sync Center")

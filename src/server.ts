@@ -46,7 +46,7 @@ export class JholaLanServer {
   }
 
   public async getLanUrls(): Promise<string[]> {
-    if (!Platform.isDesktopApp) return [];
+    if (!Platform.isDesktop) return [];
     const os = await import("os");
     const interfaces = os.networkInterfaces();
     const candidates: { ip: string; priority: number }[] = [];
@@ -79,7 +79,7 @@ export class JholaLanServer {
   }
 
   public async start(): Promise<void> {
-    if (!Platform.isDesktopApp) return;
+    if (!Platform.isDesktop) return;
     if (this.server) return;
 
     const http = await import("http");
@@ -326,7 +326,7 @@ export class JholaLanServer {
         this.sendJson(res, 200, {
           ok: true,
           app: "JHOLA",
-          version: "1.2.1",
+          version: "1.2.2",
           vaultName: this.app.vault.getName(),
           deviceId: settings.deviceId,
           ts: Date.now(),

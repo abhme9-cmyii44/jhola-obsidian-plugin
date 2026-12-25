@@ -1,7 +1,7 @@
 {
   "id": "jhola",
   "name": "Jhola",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "minAppVersion": "1.4.0",
   "description": "Instant QR-code millisecond LAN sync and AES-256-GCM encrypted vault transfer between Desktop and Mobile.",
   "author": "Abu Huraira",
