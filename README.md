@@ -1,27 +1,29 @@
-# JHOLA — Instant QR-Code LAN Vault Sync for Obsidian
+# Jhola — Sync Obsidian Notes with a QR Code
 
-**JHOLA** is a mobile-compatible (`isDesktopOnly: false`) Obsidian Community Plugin for instant, zero-cloud, end-to-end encrypted (**AES-256-GCM**) vault synchronization between **Desktop/Laptop** and **Mobile Obsidian** (Android & iOS) over your local Wi-Fi/LAN via a single QR code scan.
+**Jhola** lets you transfer and sync your Obsidian notes directly between your **laptop/computer** and **phone** (Android & iOS) over the same Wi-Fi or mobile hotspot — just by scanning a QR code.
 
-## Features
+No cloud accounts, no subscriptions, and no complicated setup. Your notes stay strictly on your own devices.
 
-- **Instant QR Pairing (Milliseconds):** Display a compact QR code (`obsidian://jhola?h=<lan-ip>:<port>&t=<token>`) on your laptop and scan it directly inside Mobile Obsidian using the built-in pure-JS camera QR scanner (`jsQR`) or your phone's camera.
-- **End-to-End Encrypted (AES-256-GCM + SHA-256):** Uses the standard Web Crypto API on both Desktop and Mobile — zero cloud servers, zero third-party storage, and Bearer token authentication.
-- **Complete Vault Sync:** Syncs Markdown notes, binary attachments (images, PDFs, audio), and optional `.obsidian` settings/plugins (automatically excluding `workspace.json`, `workspace-mobile.json`, `.obsidian/plugins/jhola/data.json`, `.trash`, and `.git`).
-- **Zero-Data-Loss 3-Way Conflict Resolution:** Detects concurrent offline edits via SHA-256 content hashing and preserves conflicting versions as `.conflict-YYYYMMDD-HHmmss` files instead of overwriting.
-- **Echo-Loop Suppression & First-Sync Safety:** Prevents infinite sync loops on pull and uses merge-only sync on first pairing so existing notes are never accidentally deleted.
+## Why Jhola?
+
+- **Scan & Sync in Seconds:** Open a QR code on your laptop, scan it from your phone inside Obsidian, and your vault starts syncing right away.
+- **Sync Everything in Your Vault:** Keeps your Markdown notes, images, PDFs, audio files, themes, and plugins in sync across both devices.
+- **Works Offline Safely:** Edit notes on both your laptop and phone while offline. If the same note was changed on both devices, Jhola saves both versions so nothing is ever lost.
+- **Automatic Background Sync:** Once paired, Jhola automatically syncs your changes whenever your laptop and phone are on the same Wi-Fi or hotspot.
+- **100% Private & Free:** Everything transfers directly between your devices with built-in encryption — no third-party servers, no tracking, and completely free.
 
 ## How to Use
 
-1. Install and enable **JHOLA** on both Desktop Obsidian and Mobile Obsidian.
-2. Connect both devices to the same Wi-Fi network or mobile hotspot.
-3. On Desktop Obsidian, click the **JHOLA QR** ribbon icon (or run `JHOLA: Show QR Code / Pair Mobile Device`).
-4. On Mobile Obsidian, open **JHOLA** → **Mobile Scan QR** → tap **Scan Laptop QR (In-App Camera)** and scan the laptop's QR code.
-5. JHOLA connects over LAN in milliseconds and starts bidirectional encrypted delta sync automatically.
+1. Install and enable **Jhola** from **Settings → Community plugins → Browse** on both your **Desktop** and **Mobile** Obsidian apps.
+2. Make sure your laptop and phone are connected to the **same Wi-Fi network** (or your phone's mobile hotspot).
+3. On your **laptop**, click the **Jhola QR** icon in the left sidebar (or open the Command Palette and run **Jhola: Show QR Code / Pair Mobile Device**).
+4. On your **phone**, open **Jhola** → **Mobile Scan QR** → tap **Scan Laptop QR**, and point your camera at the QR code on your laptop screen.
+5. Done! Your vault connects instantly and stays in sync automatically.
 
-## Network & Privacy Disclosure
+## Privacy & Network Information
 
-- **Local Network Only:** JHOLA does not connect to any external cloud servers or telemetry endpoints. All traffic stays strictly on your local LAN (`http://<local-ip>:<port>`) between your paired Desktop and Mobile devices.
-- **Encryption:** All vault manifests and file transfers are encrypted with AES-256-GCM using a locally generated 256-bit key exchanged only during QR pairing.
+- **Local Wi-Fi Only:** Jhola never sends your notes to the internet or any cloud server. All transfers happen directly between your laptop and phone on your local Wi-Fi or hotspot.
+- **Built-in Encryption:** Every file transfer is encrypted end-to-end (AES-256-GCM) using a private key generated locally on your device during QR pairing.
 
 ## License
 
