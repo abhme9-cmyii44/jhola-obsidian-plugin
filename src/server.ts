@@ -25,6 +25,22 @@ interface HttpServer {
   close(callback: () => void): void;
 }
 
+interface NodeOsModule {
+  networkInterfaces(): Record<string, Array<{ family: string; internal: boolean; address: string }> | undefined>;
+}
+
+interface NodeHttpModule {
+  createServer(handler: (req: HttpRequest, res: HttpResponse) => void): HttpServer;
+}
+
+function loadNodeModule<T>(name: string): T {
+  const req = (window as unknown as { require?: (id: string) => T }).require;
+  if (!req) {
+    throw new Error(`Node module "${name}" is unavailable on this platform.`);
+  }
+  return req(name);
+}
+
 export class JholaLanServer {
   private server: HttpServer | null = null;
   private runningPort = 0;
@@ -47,7 +63,7 @@ export class JholaLanServer {
 
   public async getLanUrls(): Promise<string[]> {
     if (!Platform.isDesktop) return [];
-    const os = await import("os");
+    const os = loadNodeModule<NodeOsModule>("os");
     const interfaces = os.networkInterfaces();
     const candidates: { ip: string; priority: number }[] = [];
 
@@ -82,7 +98,7 @@ export class JholaLanServer {
     if (!Platform.isDesktop) return;
     if (this.server) return;
 
-    const http = await import("http");
+    const http = loadNodeModule<NodeHttpModule>("http");
     const port = this.getSettings().port;
 
     this.server = http.createServer((req, res) => {
@@ -326,7 +342,7 @@ export class JholaLanServer {
         this.sendJson(res, 200, {
           ok: true,
           app: "JHOLA",
-          version: "1.2.2",
+          version: "1.2.3",
           vaultName: this.app.vault.getName(),
           deviceId: settings.deviceId,
           ts: Date.now(),
