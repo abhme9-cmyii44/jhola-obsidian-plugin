@@ -40,10 +40,10 @@ export class JholaQrModal extends Modal {
     contentEl.addClass("jhola-modal");
 
     const header = contentEl.createDiv({ cls: "jhola-header" });
-    header.createEl("h2", { text: "JHOLA — Direct Obsidian QR Sync" });
+    header.createEl("h2", { text: "Jhola: QR Phone Sync" });
     header.createEl("p", {
       cls: "jhola-subtitle",
-      text: "100% Direct Obsidian-to-Obsidian millisecond LAN sync (AES-256-GCM E2EE).",
+      text: "Sync your notes directly between your computer and phone over Wi-Fi. Private, encrypted, and no cloud needed.",
     });
 
     const tabs = contentEl.createDiv({ cls: "jhola-tabs" });
@@ -107,7 +107,7 @@ export class JholaQrModal extends Modal {
     const shortDirectUri = `obsidian://jhola?h=${encodeURIComponent(hostPort)}&t=${encodeURIComponent(this.plugin.settings.serverToken)}`;
 
     const badge = container.createDiv({ cls: "jhola-status-badge is-online" });
-    badge.setText(`● Direct LAN Host Ready — ${this.app.vault.getName()} @ ${hostPort} (AES-256-GCM E2EE)`);
+    badge.setText(`● Ready to connect: ${this.app.vault.getName()} (${hostPort})`);
 
     const qrWrap = container.createDiv({ cls: "jhola-qr-wrap" });
     try {

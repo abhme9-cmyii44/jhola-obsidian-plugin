@@ -72,7 +72,7 @@ export default class JholaPlugin extends Plugin {
     );
 
     // Ribbon icon: Instant QR / Sync modal
-    this.addRibbonIcon("qr-code", "JHOLA — Instant QR Mobile Sync", () => {
+    this.addRibbonIcon("qr-code", "Jhola: Sync notes with a QR code", () => {
       new JholaQrModal(this.app, this).open();
     });
 

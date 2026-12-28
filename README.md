@@ -1,30 +1,31 @@
-# Jhola — Sync Obsidian Notes with a QR Code
+# Jhola: Sync Obsidian Notes with a QR Code
 
-**Jhola** lets you transfer and sync your Obsidian notes directly between your **laptop/computer** and **phone** (Android & iOS) over the same Wi-Fi or mobile hotspot — just by scanning a QR code.
+**Jhola** syncs your Obsidian notes directly between your **computer** and **phone** (Android and iOS) over the same Wi-Fi or mobile hotspot. Just scan a QR code and you are done.
 
-No cloud accounts, no subscriptions, and no complicated setup. Your notes stay strictly on your own devices.
+No cloud accounts, no subscriptions, and no complicated setup. Your notes stay only on your own devices.
 
 ## Why Jhola?
 
-- **Scan & Sync in Seconds:** Open a QR code on your laptop, scan it from your phone inside Obsidian, and your vault starts syncing right away.
-- **Sync Everything in Your Vault:** Keeps your Markdown notes, images, PDFs, audio files, themes, and plugins in sync across both devices.
-- **Works Offline Safely:** Edit notes on both your laptop and phone while offline. If the same note was changed on both devices, Jhola saves both versions so nothing is ever lost.
-- **Automatic Background Sync:** Once paired, Jhola automatically syncs your changes whenever your laptop and phone are on the same Wi-Fi or hotspot.
-- **100% Private & Free:** Everything transfers directly between your devices with built-in encryption — no third-party servers, no tracking, and completely free.
+- **Scan and sync in seconds:** Show a QR code on your computer, scan it from your phone, and your notes start syncing right away.
+- **Syncs your whole vault:** Keeps your notes, images, PDFs, audio files, themes, and plugins in sync on both devices.
+- **Works with multiple vaults:** Each vault picks its own connection port automatically, so you can sync more than one vault without issues.
+- **Safe offline editing:** Edit notes on your computer and phone while offline. If the same note changes on both devices, Jhola keeps both copies so nothing gets lost.
+- **Automatic sync:** Once connected, Jhola syncs your changes in the background whenever your computer and phone are on the same Wi-Fi or hotspot.
+- **Private and free:** Files move directly between your devices with built-in encryption. No outside servers, no tracking, and completely free.
 
 ## How to Use
 
-1. Install and enable **Jhola** from **Settings → Community plugins → Browse** on both your **Desktop** and **Mobile** Obsidian apps.
-2. Make sure your laptop and phone are connected to the **same Wi-Fi network** (or your phone's mobile hotspot).
-3. On your **laptop**, click the **Jhola QR** icon in the left sidebar (or open the Command Palette and run **Jhola: Show QR Code / Pair Mobile Device**).
-4. On your **phone**, open **Jhola** → **Mobile Scan QR** → tap **Scan Laptop QR**, and point your camera at the QR code on your laptop screen.
-5. Done! Your vault connects instantly and stays in sync automatically.
+1. Install and turn on **Jhola** from **Settings > Community plugins > Browse** on both your **computer** and **phone**.
+2. Connect your computer and phone to the **same Wi-Fi network** (or your phone's hotspot).
+3. On your **computer**, click the **Jhola QR** icon in the left sidebar (or open the Command Palette and run **Jhola: Show QR Code / Pair Mobile Device**).
+4. On your **phone**, either scan the QR code with your phone's regular Camera app, or open **Jhola > Mobile Scan QR > Scan QR (Camera Photo / Image)** (or paste the pairing link).
+5. Done! Your vault connects right away and stays in sync automatically.
 
-## Privacy & Network Information
+## Privacy
 
-- **Local Wi-Fi Only:** Jhola never sends your notes to the internet or any cloud server. All transfers happen directly between your laptop and phone on your local Wi-Fi or hotspot.
-- **Built-in Encryption:** Every file transfer is encrypted end-to-end (AES-256-GCM) using a private key generated locally on your device during QR pairing.
+- **Local Wi-Fi only:** Jhola never sends your notes over the internet or to any cloud server. Everything moves directly between your computer and phone on your local Wi-Fi or hotspot.
+- **Encrypted transfers:** Every file is locked and encrypted while moving between your devices using a private key created on your computer.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE).

@@ -3,7 +3,7 @@
   "name": "Jhola",
   "version": "1.2.4",
   "minAppVersion": "1.4.0",
-  "description": "Instant QR-code millisecond LAN sync and AES-256-GCM encrypted vault transfer between Desktop and Mobile.",
+  "description": "Sync your notes between your computer and phone over Wi-Fi by scanning a QR code. Free, private, and works without any cloud account.",
   "author": "Abu Huraira",
   "authorUrl": "https://github.com/abhme9-cmyii44",
   "isDesktopOnly": false

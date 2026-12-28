@@ -1,7 +1,7 @@
 {
   "name": "jhola-obsidian-plugin",
   "version": "1.0.0",
-  "description": "JHOLA — Instant QR-code LAN & E2EE vault sync between Desktop and Mobile Obsidian in milliseconds.",
+  "description": "Sync your Obsidian notes between your computer and phone over Wi-Fi by scanning a QR code. Free, private, and no cloud account needed.",
   "main": "main.js",
   "scripts": {
     "build": "node esbuild.config.mjs production",
