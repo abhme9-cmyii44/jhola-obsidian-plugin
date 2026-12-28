@@ -107,7 +107,7 @@ export class JholaQrModal extends Modal {
     const shortDirectUri = `obsidian://jhola?h=${encodeURIComponent(hostPort)}&t=${encodeURIComponent(this.plugin.settings.serverToken)}`;
 
     const badge = container.createDiv({ cls: "jhola-status-badge is-online" });
-    badge.setText(`● Direct LAN Host Ready — ${hostPort} (AES-256-GCM E2EE)`);
+    badge.setText(`● Direct LAN Host Ready — ${this.app.vault.getName()} @ ${hostPort} (AES-256-GCM E2EE)`);
 
     const qrWrap = container.createDiv({ cls: "jhola-qr-wrap" });
     try {
@@ -125,7 +125,7 @@ export class JholaQrModal extends Modal {
 
     container.createEl("p", {
       cls: "jhola-hint",
-      text: "Open JHOLA inside Mobile Obsidian → tap 'Scan Laptop QR' (zero URI popup, connects in ms!) OR scan with phone camera once JHOLA is enabled in Mobile Obsidian.",
+      text: "Scan with your phone's Camera app (once JHOLA is enabled in Mobile Obsidian), OR inside Mobile Obsidian → JHOLA → 'Scan QR (Camera Photo / Image)' or paste the Direct Pairing URI.",
     });
 
     const actions = container.createDiv({ cls: "jhola-actions" });
@@ -184,9 +184,25 @@ export class JholaQrModal extends Modal {
     scanSec.createEl("h4", { text: "Direct QR Connect (Inside Obsidian)" });
 
     const btnRow = scanSec.createDiv({ cls: "jhola-actions" });
-    const camBtn = btnRow.createEl("button", { text: "Scan Laptop QR (In-App Camera)", cls: "mod-cta" });
-    const camStatus = scanSec.createEl("p", { cls: "jhola-hint", text: "Uses built-in pure-JS QR scanner — works on Android & iOS with zero URI errors." });
+    const photoScanBtn = btnRow.createEl("button", {
+      text: "Scan QR (Camera Photo / Image)",
+      cls: "mod-cta",
+    });
+    const camBtn = btnRow.createEl("button", { text: "Live Camera Scan" });
+    const camStatus = scanSec.createEl("p", {
+      cls: "jhola-hint",
+      text: "Tap 'Scan QR (Camera Photo / Image)' to use your phone's native camera (works on Android & iOS without requiring Obsidian camera permission), or paste the pairing URI below.",
+    });
     const videoWrap = scanSec.createDiv({ cls: "jhola-video-wrap" });
+
+    const fileInput = scanSec.createEl("input", {
+      type: "file",
+      attr: {
+        accept: "image/*",
+        capture: "environment",
+        style: "display:none",
+      },
+    });
 
     const input = scanSec.createEl("input", {
       type: "text",
@@ -221,12 +237,35 @@ export class JholaQrModal extends Modal {
       void doPair(input.value);
     };
 
+    photoScanBtn.onclick = () => {
+      this.stopCamera();
+      videoWrap.empty();
+      fileInput.value = "";
+      fileInput.click();
+    };
+
+    fileInput.onchange = async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      camStatus.setText("Decoding QR code from image...");
+      try {
+        const decodedText = await this.decodeQrFromImageFile(file);
+        if (!decodedText) {
+          camStatus.setText("No QR code found in that image. Try taking a closer, clearer photo or paste the Pairing URI below.");
+          return;
+        }
+        await doPair(decodedText);
+      } catch (err) {
+        camStatus.setText(`Image QR scan error: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    };
+
     camBtn.onclick = async () => {
       this.stopCamera();
       videoWrap.empty();
 
       if (!navigator.mediaDevices?.getUserMedia) {
-        camStatus.setText("Camera permission/API unavailable in this view. Paste the pairing URI below.");
+        camStatus.setText("Live camera API unavailable here. Use 'Scan QR (Camera Photo / Image)' above or paste the pairing URI below.");
         return;
       }
 
@@ -252,7 +291,7 @@ export class JholaQrModal extends Modal {
             canvas.height = video.videoHeight;
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const decoded = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "dontInvert" });
+            const decoded = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "attemptBoth" });
             if (decoded && decoded.data) {
               this.stopCamera();
               videoWrap.empty();
@@ -264,8 +303,49 @@ export class JholaQrModal extends Modal {
         };
         this.scanRaf = window.requestAnimationFrame(tick);
       } catch (err) {
-        camStatus.setText(`Camera error: ${err instanceof Error ? err.message : String(err)}`);
+        const msg = err instanceof Error ? err.message : String(err);
+        const name = err instanceof Error ? err.name : "";
+        if (name === "NotAllowedError" || /permission|denied|not allowed/i.test(msg)) {
+          camStatus.setText(
+            "Obsidian Mobile doesn't request OS camera permission for live video. Tap 'Scan QR (Camera Photo / Image)' above, scan with your phone's regular Camera app, or paste the Pairing URI below."
+          );
+        } else {
+          camStatus.setText(`Camera error: ${msg}. Try 'Scan QR (Camera Photo / Image)' above or paste the Pairing URI below.`);
+        }
       }
     };
+  }
+
+  private async decodeQrFromImageFile(file: File): Promise<string | null> {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Could not load selected image."));
+        el.src = objectUrl;
+      });
+
+      const maxDim = 1600;
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+
+      const canvas = createEl("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.drawImage(img, 0, 0, width, height);
+      const imgData = ctx.getImageData(0, 0, width, height);
+      const decoded = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "attemptBoth" });
+      return decoded?.data || null;
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
   }
 }

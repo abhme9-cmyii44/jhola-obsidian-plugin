@@ -47,7 +47,16 @@ export class JholaSyncEngine {
         url: `${baseUrl}/jhola/pair`,
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
+        throw: false,
       });
+      if (resp.status === 401) {
+        throw new Error(
+          `Unauthorized (401) from ${baseUrl} — token mismatch. Another Desktop vault may be using this port or keys were rotated. Re-open JHOLA QR on the target Desktop vault and try again.`
+        );
+      }
+      if (resp.status !== 200) {
+        throw new Error(`Desktop JHOLA host (${baseUrl}) returned status ${resp.status}.`);
+      }
       const parsed = resp.json as PairingPayload;
       if (!parsed || parsed.v !== 1 || !Array.isArray(parsed.urls) || !parsed.key) {
         throw new Error("Desktop JHOLA host returned an invalid pairing response.");
@@ -84,7 +93,10 @@ export class JholaSyncEngine {
         headers: { Authorization: `Bearer ${token}` },
         throw: false,
       });
-      const pingData = resp.json as { ok?: boolean; vaultName?: string } | null;
+      const pingData = resp.status === 200 ? (resp.json as { ok?: boolean; vaultName?: string } | null) : null;
+      if (resp.status === 401) {
+        throw new Error(`Host ${url} returned 401 Unauthorized (token mismatch — ensure the target Desktop vault is open and re-pair if needed)`);
+      }
       if (resp.status !== 200 || !pingData?.ok) {
         throw new Error(`Host ${url} returned status ${resp.status}`);
       }
@@ -128,6 +140,10 @@ export class JholaSyncEngine {
       pairedAt: Date.now(),
     };
     const settings = this.getSettings();
+    const prevHost = settings.pairedHost;
+    if (prevHost && (prevHost.deviceId !== host.deviceId || prevHost.vault !== host.vault)) {
+      settings.syncState = {};
+    }
     settings.pairedHost = host;
     await this.saveSettings();
     return { host, latencyMs: fastest.latencyMs };

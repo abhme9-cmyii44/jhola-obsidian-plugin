@@ -62,7 +62,13 @@ export default class JholaPlugin extends Plugin {
       this.scanner,
       () => this.settings,
       (p) => this.syncEngine.markSuppressed(p),
-      () => this.updateStatusBar("JHOLA: Synced")
+      () => this.updateStatusBar("JHOLA: Synced"),
+      async (boundPort) => {
+        if (this.settings.port !== boundPort) {
+          this.settings.port = boundPort;
+          await this.saveSettings();
+        }
+      }
     );
 
     // Ribbon icon: Instant QR / Sync modal
@@ -251,7 +257,7 @@ class JholaSettingTab extends PluginSettingTab {
     if (Platform.isDesktopApp) {
       new Setting(containerEl)
         .setName("Desktop LAN Server Port")
-        .setDesc("Local TCP port used for millisecond LAN sync (default: 27125).")
+        .setDesc("Local TCP port for this vault (default: 27125). Auto-assigns a free port if another open vault is using it.")
         .addText((text) =>
           text.setValue(String(this.plugin.settings.port)).onChange(async (val) => {
             const parsed = parseInt(val, 10);

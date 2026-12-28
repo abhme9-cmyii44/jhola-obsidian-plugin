@@ -21,6 +21,8 @@ interface HttpResponse {
 
 interface HttpServer {
   once(event: "error", listener: (err: Error) => void): void;
+  removeAllListeners?(event?: string): void;
+  address(): { port: number } | string | null;
   listen(port: number, hostname: string, callback: () => void): void;
   close(callback: () => void): void;
 }
@@ -50,11 +52,12 @@ export class JholaLanServer {
     private scanner: VaultScanner,
     private getSettings: () => JholaSettings,
     private markSuppressed: (path: string) => void,
-    private onRemoteWrite: () => void
+    private onRemoteWrite: () => void,
+    private onPortSelected?: (port: number) => Promise<void> | void
   ) {}
 
   public isRunning(): boolean {
-    return this.server !== null;
+    return this.server !== null && this.runningPort > 0;
   }
 
   public getPort(): number {
@@ -96,22 +99,66 @@ export class JholaLanServer {
 
   public async start(): Promise<void> {
     if (!Platform.isDesktop) return;
-    if (this.server) return;
+    if (this.isRunning()) return;
 
     const http = loadNodeModule<NodeHttpModule>("http");
-    const port = this.getSettings().port;
+    const basePort = this.getSettings().port || DEFAULT_SETTINGS.port;
 
-    this.server = http.createServer((req, res) => {
-      void this.handleRequest(req, res);
-    });
+    // Try the configured port first, then auto-increment up to +50 for multi-vault support,
+    // falling back to an OS-assigned ephemeral port (0) if all 51 ports are busy.
+    const candidates: number[] = [];
+    for (let offset = 0; offset <= 50; offset++) {
+      const p = basePort + offset;
+      if (p >= 1024 && p <= 65535) candidates.push(p);
+    }
+    candidates.push(0);
 
-    await new Promise<void>((resolve, reject) => {
-      this.server!.once("error", reject);
-      this.server!.listen(port, "0.0.0.0", () => {
-        this.runningPort = port;
-        resolve();
+    let lastErr: Error | null = null;
+
+    for (const candidatePort of candidates) {
+      const srv = http.createServer((req, res) => {
+        void this.handleRequest(req, res);
       });
-    });
+
+      try {
+        const boundPort = await new Promise<number>((resolve, reject) => {
+          srv.once("error", (err) => {
+            try {
+              srv.close(() => {});
+            } catch {
+              // Ignore close error on failed bind
+            }
+            reject(err);
+          });
+          srv.listen(candidatePort, "0.0.0.0", () => {
+            const addr = srv.address();
+            const actualPort = typeof addr === "object" && addr && typeof addr.port === "number" ? addr.port : candidatePort;
+            resolve(actualPort);
+          });
+        });
+
+        this.server = srv;
+        this.runningPort = boundPort;
+
+        if (boundPort !== basePort && this.onPortSelected) {
+          await this.onPortSelected(boundPort);
+        }
+        return;
+      } catch (err) {
+        const e = err as Error & { code?: string };
+        lastErr = e;
+        if (e.code === "EADDRINUSE") {
+          continue;
+        }
+        this.server = null;
+        this.runningPort = 0;
+        throw e;
+      }
+    }
+
+    this.server = null;
+    this.runningPort = 0;
+    throw lastErr || new Error(`Failed to bind JHOLA LAN server starting at port ${basePort}.`);
   }
 
   public async stop(): Promise<void> {
@@ -342,7 +389,7 @@ export class JholaLanServer {
         this.sendJson(res, 200, {
           ok: true,
           app: "JHOLA",
-          version: "1.2.3",
+          version: "1.2.4",
           vaultName: this.app.vault.getName(),
           deviceId: settings.deviceId,
           ts: Date.now(),
