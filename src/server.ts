@@ -8,7 +8,7 @@ interface HttpRequest {
   method?: string;
   url?: string;
   headers: Record<string, string | string[] | undefined>;
-  on(event: "data", listener: (chunk: Buffer) => void): void;
+  on(event: "data", listener: (chunk: Uint8Array) => void): void;
   on(event: "end", listener: () => void): void;
   on(event: "error", listener: (err: Error) => void): void;
 }
@@ -16,7 +16,7 @@ interface HttpRequest {
 interface HttpResponse {
   setHeader(name: string, value: string): void;
   writeHead(statusCode: number, headers?: Record<string, string>): void;
-  end(data?: string | Buffer): void;
+  end(data?: string | Uint8Array): void;
 }
 
 interface HttpServer {
@@ -183,9 +183,21 @@ export class JholaLanServer {
 
   private readBody(req: HttpRequest): Promise<Uint8Array> {
     return new Promise((resolve, reject) => {
-      const chunks: Buffer[] = [];
-      req.on("data", (c: Buffer) => chunks.push(c));
-      req.on("end", () => resolve(new Uint8Array(Buffer.concat(chunks))));
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      req.on("data", (c: Uint8Array) => {
+        chunks.push(c);
+        total += c.byteLength;
+      });
+      req.on("end", () => {
+        const out = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) {
+          out.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        resolve(out);
+      });
       req.on("error", reject);
     });
   }
@@ -264,7 +276,7 @@ export class JholaLanServer {
           "Content-Type": "application/octet-stream",
           "Content-Disposition": `attachment; filename="${fileName}"`,
         });
-        res.end(Buffer.from(bin));
+        res.end(new Uint8Array(bin));
         return;
       }
 
@@ -322,7 +334,7 @@ export class JholaLanServer {
           "Content-Disposition": `attachment; filename="${vaultRoot}-JHOLA-Mobile.zip"`,
           "Content-Length": String(zipBytes.byteLength),
         });
-        res.end(Buffer.from(zipBytes));
+        res.end(zipBytes);
         return;
       }
 
@@ -389,7 +401,7 @@ export class JholaLanServer {
         this.sendJson(res, 200, {
           ok: true,
           app: "JHOLA",
-          version: "1.2.4",
+          version: "1.2.6",
           vaultName: this.app.vault.getName(),
           deviceId: settings.deviceId,
           ts: Date.now(),
@@ -449,7 +461,7 @@ export class JholaLanServer {
         const bin = await this.app.vault.adapter.readBinary(norm);
         const enc = await encryptBytes(new Uint8Array(bin), settings.serverKey);
         res.writeHead(200, { "Content-Type": "application/octet-stream" });
-        res.end(Buffer.from(enc));
+        res.end(enc);
         return;
       }
 

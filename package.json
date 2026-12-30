@@ -1,6 +1,6 @@
 {
   "name": "jhola-obsidian-plugin",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "Sync your Obsidian notes between your computer and phone over Wi-Fi by scanning a QR code. Free, private, and no cloud account needed.",
   "main": "main.js",
   "scripts": {

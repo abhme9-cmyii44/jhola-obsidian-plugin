@@ -1,8 +1,6 @@
 import { App, Modal, Notice, Platform } from "obsidian";
-// Import QR core + SVG renderer directly so canvas renderer (document.createElement) is not bundled.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// Import QR core + SVG renderer directly so canvas renderer is not bundled.
 import QRCodeCore from "qrcode/lib/core/qrcode";
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 import SvgTagRenderer from "qrcode/lib/renderer/svg-tag";
 import jsQR from "jsqr";
 import type JholaPlugin from "./main";
@@ -151,7 +149,7 @@ export class JholaQrModal extends Modal {
     const paired = this.plugin.settings.pairedHost;
     if (paired) {
       const card = container.createDiv({ cls: "jhola-paired-card" });
-      card.createEl("div", {
+      card.createDiv({
         cls: "jhola-status-badge is-online",
         text: `● Paired with ${paired.vault} (${paired.url})`,
       });
