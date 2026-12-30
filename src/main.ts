@@ -1,4 +1,4 @@
-import { App, Notice, Platform, Plugin, PluginSettingTab, Setting, TAbstractFile } from "obsidian";
+import { App, Notice, Platform, Plugin, PluginSettingTab, Setting, SettingDefinitionItem, TAbstractFile } from "obsidian";
 import { DEFAULT_SETTINGS, JholaSettings } from "./types";
 import { generateDeviceId, generateKeyBase64, generateToken } from "./crypto";
 import { VaultScanner } from "./scanner";
@@ -236,6 +236,150 @@ export default class JholaPlugin extends Plugin {
 class JholaSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: JholaPlugin) {
     super(app, plugin);
+  }
+
+  public getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      {
+        type: "group",
+        name: "Instant QR mobile vault sync",
+        items: [
+          {
+            id: "open-qr",
+            name: "Open QR Pairing & Sync Center",
+            desc: "Display the Laptop QR code or pair/sync from Mobile Obsidian.",
+            render: (setting) => {
+              setting.addButton((btn) =>
+                btn
+                  .setButtonText("Open JHOLA QR")
+                  .setCta()
+                  .onClick(() => new JholaQrModal(this.app, this.plugin).open())
+              );
+            },
+          },
+          {
+            id: "port",
+            name: "Desktop LAN Server Port",
+            desc: "Local TCP port for this vault (default: 27125). Auto-assigns a free port if another open vault is using it.",
+            visible: () => Platform.isDesktopApp,
+            control: {
+              type: "number",
+              key: "port",
+              min: 1024,
+              max: 65535,
+              validate: (val) => {
+                if (typeof val !== "number" || isNaN(val) || val < 1024 || val > 65535) {
+                  return "Port must be between 1024 and 65535.";
+                }
+              },
+            },
+          },
+          {
+            id: "autoStartServer",
+            name: "Auto-start LAN Server on Desktop",
+            desc: "Automatically start listening for your paired phone when Obsidian opens.",
+            visible: () => Platform.isDesktopApp,
+            control: {
+              type: "toggle",
+              key: "autoStartServer",
+            },
+          },
+          {
+            id: "syncDotObsidian",
+            name: "Sync configuration folder & plugins",
+            desc: "Sync themes, snippets, and community plugins (always excludes workspace.json & device-local state).",
+            control: {
+              type: "toggle",
+              key: "syncDotObsidian",
+            },
+          },
+          {
+            id: "autoSyncEnabled",
+            name: "Auto-Sync on Changes & Interval",
+            desc: "Automatically delta-sync when notes change on a paired mobile device.",
+            control: {
+              type: "toggle",
+              key: "autoSyncEnabled",
+            },
+          },
+          {
+            id: "autoSyncIntervalSec",
+            name: "Auto-Sync Interval (seconds)",
+            desc: "Minimum 5 seconds.",
+            control: {
+              type: "number",
+              key: "autoSyncIntervalSec",
+              min: 5,
+              validate: (val) => {
+                if (typeof val !== "number" || isNaN(val) || val < 5) {
+                  return "Interval must be at least 5 seconds.";
+                }
+              },
+            },
+          },
+          {
+            id: "excludedPaths",
+            name: "Excluded Folders / Paths",
+            desc: "One path per line to exclude from sync.",
+            control: {
+              type: "textarea",
+              key: "excludedPathsText",
+              placeholder: "private-temp\nlarge-videos",
+            },
+          },
+        ],
+      },
+    ];
+  }
+
+  public getControlValue(key: string): unknown {
+    if (key === "excludedPathsText") {
+      return this.plugin.settings.excludedPaths.join("\n");
+    }
+    return (this.plugin.settings as unknown as Record<string, unknown>)[key];
+  }
+
+  public async setControlValue(key: string, value: unknown): Promise<void> {
+    if (key === "port") {
+      const parsed = Number(value);
+      if (!isNaN(parsed) && parsed >= 1024 && parsed <= 65535) {
+        this.plugin.settings.port = Math.floor(parsed);
+        await this.plugin.saveSettings();
+      }
+      return;
+    }
+    if (key === "autoStartServer") {
+      this.plugin.settings.autoStartServer = Boolean(value);
+      await this.plugin.saveSettings();
+      return;
+    }
+    if (key === "syncDotObsidian") {
+      this.plugin.settings.syncDotObsidian = Boolean(value);
+      await this.plugin.saveSettings();
+      return;
+    }
+    if (key === "autoSyncEnabled") {
+      this.plugin.settings.autoSyncEnabled = Boolean(value);
+      await this.plugin.saveSettings();
+      this.plugin.restartAutoSyncTimer();
+      return;
+    }
+    if (key === "autoSyncIntervalSec") {
+      const parsed = Number(value);
+      if (!isNaN(parsed) && parsed >= 5) {
+        this.plugin.settings.autoSyncIntervalSec = Math.floor(parsed);
+        await this.plugin.saveSettings();
+        this.plugin.restartAutoSyncTimer();
+      }
+      return;
+    }
+    if (key === "excludedPathsText") {
+      this.plugin.settings.excludedPaths = String(value ?? "")
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      await this.plugin.saveSettings();
+    }
   }
 
   public display(): void {

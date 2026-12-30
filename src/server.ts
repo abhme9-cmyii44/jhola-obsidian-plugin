@@ -589,12 +589,12 @@ function renderNotes(list){
   const el = document.getElementById('noteList');
   if(!list.length){ el.innerHTML = '<div class="note-item">No markdown notes found.</div>'; return; }
   el.innerHTML = '';
-  list.slice(0, 60).forEach(n => {
-    const div = document.createElement('div');
-    div.className = 'note-item';
-    div.textContent = n.path;
-    div.onclick = () => openNote(n.path);
-    el.appendChild(div);
+  const shown = list.slice(0, 60);
+  shown.forEach((n, idx) => {
+    el.insertAdjacentHTML('beforeend', '<div class="note-item" data-idx="' + idx + '"></div>');
+    const item = el.lastElementChild;
+    item.textContent = n.path;
+    item.onclick = () => openNote(n.path);
   });
 }
 

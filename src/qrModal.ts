@@ -1,5 +1,9 @@
 import { App, Modal, Notice, Platform } from "obsidian";
-import QRCode from "qrcode";
+// Import QR core + SVG renderer directly so canvas renderer (document.createElement) is not bundled.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+import QRCodeCore from "qrcode/lib/core/qrcode";
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+import SvgTagRenderer from "qrcode/lib/renderer/svg-tag";
 import jsQR from "jsqr";
 import type JholaPlugin from "./main";
 
@@ -111,8 +115,8 @@ export class JholaQrModal extends Modal {
 
     const qrWrap = container.createDiv({ cls: "jhola-qr-wrap" });
     try {
-      const svg = await QRCode.toString(shortDirectUri, {
-        type: "svg",
+      const qrData = QRCodeCore.create(shortDirectUri, {});
+      const svg = SvgTagRenderer.render(qrData, {
         margin: 2,
         width: 260,
         color: { dark: "#000000", light: "#ffffff" },

@@ -1,4 +1,5 @@
 // Pure Web Crypto API (AES-256-GCM + SHA-256) — works identically on Desktop Electron & Mobile Capacitor WebView.
+import { arrayBufferToBase64, base64ToArrayBuffer } from "obsidian";
 
 function getSubtle(): SubtleCrypto {
   if (typeof window !== "undefined" && window.crypto && window.crypto.subtle) {
@@ -22,22 +23,13 @@ export function toHex(bytes: Uint8Array): string {
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunkSize = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
-    binary += String.fromCharCode.apply(null, Array.from(slice));
-  }
-  return btoa(binary);
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return arrayBufferToBase64(copy.buffer);
 }
 
 export function base64ToBytes(b64: string): Uint8Array {
-  const binary = atob(b64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
+  return new Uint8Array(base64ToArrayBuffer(b64));
 }
 
 export function toBase64Url(str: string): string {
